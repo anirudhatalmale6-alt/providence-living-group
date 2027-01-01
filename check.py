@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Checks for the Providence Living Group page. Usage: python3 check.py http://127.0.0.1:PORT"""
+"""Checks for the Providence Property Investments site against the 1 Jan 2027 revision brief.
+Usage: python3 check.py http://127.0.0.1:PORT"""
 import re, sys
 from playwright.sync_api import sync_playwright
 
@@ -7,165 +8,234 @@ BASE = sys.argv[1].rstrip('/')
 fails, passes = [], []
 def ok(cond, name, detail=""):
     (passes if cond else fails).append(name + (f" -> {detail}" if detail and not cond else ""))
-
-# Every sentence/line of her brief that must appear word for word (apostrophes normalised).
-BRIEF = [
- "Your Property.", "Your Ambitions.", "Our Expertise.",
- "Bespoke property solutions for property owners and investors.",
- "At Providence Living Group, we connect property owners with tailored solutions and investors with opportunities across international property markets.",
- "Sell Your Property", "Explore Investment Opportunities",
- "At Providence Living Group, we believe successful property transactions are built on trust, transparency and mutual benefit.",
- "Our approach is centred on understanding our clients' individual circumstances, identifying opportunities and developing bespoke strategies that align with their objectives.",
- "Whether you are looking to sell a property, exit the rental market, build an investment portfolio or explore international opportunities, we are here to help.",
- "Landlords looking to exit the property market.", "Retiring landlords.", "Owners struggling to sell their properties.",
- "Landlords facing increasing property expenses.", "Owners of vacant or tenanted properties.",
- "Owners of properties requiring refurbishment.", "Landlords looking to dispose of property portfolios.",
- "First-time and experienced property investors.",
- "Direct Property Acquisitions", "A straightforward alternative to the traditional selling process.",
- "Bespoke Property Solutions", "Tailored strategies designed around your individual circumstances and objectives.",
- "Landlord Exit Strategies", "Helping landlords transition out of property ownership.",
- "Portfolio Acquisitions", "Solutions for landlords looking to sell multiple properties.",
- "Local Knowledge.", "Global Opportunities.",
- "We help investors identify and explore property investment opportunities across international markets.",
- "United Kingdom", "United States", "Middle East", "Indian Ocean",
- "Whether you are looking for rental income, capital appreciation, property development opportunities or portfolio diversification, our approach focuses on identifying opportunities aligned with your investment objectives.",
- "Discover Global Opportunities", "Stronger Through Partnership",
- "We welcome opportunities to collaborate with investors through carefully structured joint venture partnerships.",
- "By combining capital, expertise, market knowledge and strategic resources, we aim to identify attractive property opportunities and maximise value.",
- "Residential property acquisitions", "Property refurbishments", "Property development", "Below-market-value opportunities",
- "Portfolio expansion", "International property investments",
- "Every partnership is structured around shared objectives, transparency and mutual benefit, subject to due diligence and applicable regulatory requirements.",
- "Partner With Us", "Personalised property solutions", "Strategic investment approach", "International market focus",
- "Confidential and discreet service", "Transparent communication", "Long-term partnerships", "Commitment to integrity and mutual benefit",
- "Initial Consultation", "We understand your circumstances, ambitions and objectives.",
- "Explore Opportunities", "We assess potential solutions and identify suitable opportunities.",
- "Develop a Strategy", "We establish a clear approach aligned with your objectives.",
- "Move Forward Together", "We work collaboratively towards the agreed outcome.",
- "Your next chapter starts with a conversation.",
- "Whether you are a property owner, landlord or investor, get in touch to discuss how we can work together.",
- "Book a Confidential Consultation",
- "Selling a property", "Landlord exit solutions", "UK property investment", "International property investment",
- "Joint venture partnerships", "General enquiries",
-]
-NAV = ["Home", "About Us", "Property Solutions", "International Investments", "Joint Ventures", "Contact Us"]
-FORM_LABELS = ["Full name", "Email address", "Telephone number", "Country of residence", "Nature of enquiry", "Property location", "Additional information"]
-# Claims I must not invent on her behalf.
-DENY = [r"\b\d+\s*(days|weeks|hours)\b", r"(?<!not )(?<!no )\bguarantee", r"\bfree\b(?! from)", r"\byears of experience\b", r"\b\d+%\s*(return|yield|roi)",
-        r"\bFCA[- ]regulated\b", r"\bauthorised and regulated\b", r"\bhundreds of\b", r"\btrusted by\b", r"\baward"]
-
 def norm(t): return re.sub(r"\s+", " ", t.replace("’", "'").replace("‘", "'")).strip()
 
-def lum(c):
-    c = [x/255 for x in c]; c = [x/12.92 if x <= .03928 else ((x+.055)/1.055)**2.4 for x in c]
-    return .2126*c[0] + .7152*c[1] + .0722*c[2]
-def ratio(a, b):
-    la, lb = lum(a), lum(b); return (max(la, lb)+.05)/(min(la, lb)+.05)
-def parse(s):
-    m = re.match(r"rgba?\(([^)]+)\)", s); v = [float(x) for x in m.group(1).replace('/', ',').split(',')]
-    return v[:3], (v[3] if len(v) > 3 else 1.0)
+BRAND = "Providence Property Investments"
+TAGLINE = "Strategic Acquisitions. Mutual Solutions. Global Partnerships."
+TRADING = "Providence Property Investments is a trading name of Providence Living Group Ltd."
+BRIEF = [
+ "We Buy Properties.", "We Create Solutions.",
+ "We are an independent property investment and acquisitions company working directly with landlords, property owners and estate agents to create mutually beneficial property transactions.",
+ "Discuss Your Property", "Work With Us",
+ "Property Investment Built on Trust and Mutual Benefit",
+ "we believe successful property transactions begin with understanding the individual circumstances of every property owner.",
+ "Our approach combines strategic property investment with bespoke solutions, transparency and commercial understanding. We aim to create outcomes that benefit all parties involved.",
+ "Properties We Consider", "Residential properties", "Buy-to-let properties", "Vacant and tenanted properties",
+ "Properties requiring refurbishment", "Property portfolios", "Properties experiencing prolonged marketing periods",
+ "Your Trusted Property Acquisition Partner",
+ "We work collaboratively with estate agents to identify suitable property acquisition opportunities and develop practical solutions for vendors.",
+ "We welcome opportunities involving:", "Fallen-through transactions", "Motivated vendors", "Landlord portfolio disposals",
+ "Our objective is to facilitate mutually beneficial transactions and establish long-term professional relationships with estate agents.",
+ "Present a Property Opportunity",
+ "Global Vision. Strategic Partnerships. Shared Ambitions.",
+ "Our investment strategy extends beyond the UK, with a focus on property acquisition and development opportunities across international markets.",
+ "United Kingdom", "United States", "Middle East", "Indian Ocean",
+ "As we expand our international property portfolio, we welcome joint venture partnerships with like-minded investors who share our vision for long-term growth and value creation.",
+ "Stronger Through Strategic Partnerships",
+ "By combining capital, expertise and market knowledge, we aim to pursue commercially viable property investments and develop mutually beneficial partnerships.",
+ "We welcome private discussions with prospective partners interested in expanding their property portfolios alongside our company.",
+ "All potential partnerships are subject to due diligence, formal agreements and applicable regulatory requirements.",
+ "Discuss a Partnership",
+ "Initial Conversation", "Understand your circumstances.", "Property Assessment", "Review the property and its commercial suitability.",
+ "Proposed Solution", "Discuss a mutually beneficial approach.", "Agreement", "Progress the transaction subject to due diligence and agreement.",
+ TAGLINE, TRADING,
+]
+NAV = ["Home", "About Us", "Property Acquisitions", "Estate Agent Partnerships", "International Investments", "Contact"]
+FIELDS = {
+  "owner": ["Name", "Telephone", "Email", "Property postcode", "Property type", "Occupancy status", "Asking price", "Additional information"],
+  "agent": ["Agent name", "Agency name", "Email", "Telephone", "Property address", "Asking price", "Property details", "Property listing link"],
+  "partner": ["Name", "Email", "Telephone", "Country of residence", "Preferred investment region", "Area of partnership interest", "Additional information"],
+}
+DENY = [r"\bsourc(e|es|ed|ing)\b", r"intermediar", r"\bbroker", r"\bdeal[- ]?sourc", r"\bestate agency\b", r"\bcash[- ]?buy", r"\bdiscount",
+        r"below[- ]market", r"\bquick sale\b", r"\bwe buy any\b", r"(?<!not )(?<!no )\bguarantee", r"\b\d+\s*(days|weeks|hours)\b",
+        r"\bfree\b(?! from)", r"\b\d+%\s*(return|yield|roi)", r"\bFCA[- ]regulated\b", r"\bauthorised and regulated\b",
+        r"connect (property owners|investors) with", r"help investors identify"]
+
+def rgb(s):
+    m = re.match(r"rgba?\(([^)]+)\)", s); v = [float(x) for x in re.split(r"[ ,/]+", m.group(1).strip()) if x]; return v
+def hexs(h): return [int(h[i:i+2], 16) for i in (1, 3, 5)]
+def close(a, b, tol=3): return all(abs(x - y) <= tol for x, y in zip(a[:3], b))
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={"width": 1440, "height": 900})
-    pg = ctx.new_page()
+    pg = b.new_context(viewport={"width": 1440, "height": 900}).new_page()
     ext, errs = [], []
     pg.on("request", lambda r: ext.append(r.url) if not r.url.startswith(BASE) and not r.url.startswith("data:") else None)
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(BASE + "/index.html", wait_until="networkidle")
     for d in pg.query_selector_all("details"): d.evaluate("e=>e.open=true")
     txt = norm(pg.evaluate("document.body.innerText"))
-    missing = [s for s in BRIEF if norm(s).lower() not in txt.lower()]
-    ok(not missing, "brief copy present word for word", f"{len(missing)} missing: {missing[:3]}")
-    navt = [norm(a.inner_text()) for a in pg.query_selector_all(".site-header .nav a:not(.btn)")]
-    ok([t.lower() for t in navt] == [n.lower() for n in NAV], "nav labels and order match brief", str(navt))
-    labels = norm(" | ".join(l.inner_text() for l in pg.query_selector_all("#enquiry-form label")))
-    ok(all(norm(x).lower() in labels.lower() for x in FORM_LABELS), "all 7 form fields", labels)
-    ok(pg.locator(".hero h1").count() == 1 and pg.locator("h1").count() == 1, "exactly one h1")
+    low = txt.lower()
+    missing = [s for s in BRIEF if norm(s).lower() not in low]
+    ok(not missing, "revision copy present word for word", f"{len(missing)} missing: {missing[:3]}")
+    ok(BRAND in pg.title(), "page title uses the new brand", pg.title())
+    # tagline directly beneath the brand name in the hero, above the headline
+    order = pg.evaluate("""()=>{const h=document.querySelector('.hero-copy');const k=[...h.children].map(e=>e.className||e.tagName);return k}""")
+    ok(order[:3] == ["hero-brand", "tagline", "H1"], "hero order: brand name, tagline, headline", str(order[:3]))
+    tg = pg.evaluate("(()=>{const s=getComputedStyle(document.querySelector('.hero .tagline'));return [s.fontFamily,parseFloat(s.fontSize),parseFloat(s.letterSpacing),s.color,s.textTransform]})()")
+    ok(tg[0].startswith("Montserrat") and tg[1] <= 15 and tg[2] > 0 and close(rgb(tg[3]), hexs("#161616")) and tg[4] == "none",
+       "hero tagline: small Montserrat, letter-spaced, black, not capitalised", str(tg))
+    ok(pg.locator(".site-footer .tagline").count() == 1 and TAGLINE in pg.inner_text(".site-footer"), "tagline beneath the footer logo")
+    ok(TRADING in pg.inner_text(".site-footer"), "trading-name statement in the footer")
+    navt = [norm(a.inner_text()) for a in pg.query_selector_all(".site-header .nav a")]
+    ok(navt == NAV, "navigation labels and order", str(navt))
+    cta = pg.locator(".site-header .head-cta")
+    cs = cta.evaluate("e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.color,e.textContent.trim()]}")
+    ok(close(rgb(cs[0]), hexs("#A8B5A2")) and close(rgb(cs[1]), hexs("#161616")) and cs[2] == "Discuss Your Property",
+       "header has sage 'Discuss Your Property' button with black lettering", str(cs))
+    sage_btns = pg.evaluate("[...document.querySelectorAll('.btn-sage')].map(e=>getComputedStyle(e).color)")
+    ok(sage_btns and all(close(rgb(c), hexs("#161616")) for c in sage_btns), "black lettering on every sage button", str(sage_btns))
+    hdr = pg.evaluate("(()=>{const s=getComputedStyle(document.querySelector('.site-header'));return [s.position,s.backgroundColor]})()")
+    ok(hdr[0] == "sticky" and close(rgb(hdr[1]), [255, 255, 255]), "white sticky header", str(hdr))
+    # palette + section backgrounds
+    bgs = pg.evaluate("""()=>Object.fromEntries(['about','acquisitions','agents','international','partnerships','contact'].map(i=>[i,getComputedStyle(document.getElementById(i)).backgroundColor]))""")
+    want = {"about": "#FFFFFF", "acquisitions": "#DCE4D9", "agents": "#FFFFFF", "international": "#A8B5A2", "partnerships": "#FFFFFF"}
+    wrong = {k: v for k, v in want.items() if not close(rgb(bgs[k]), hexs(v))}
+    ok(not wrong, "section backgrounds as specified (about white, acquisitions light sage, agents white, international sage, JV white)", str(wrong))
+    ok(close(rgb(pg.evaluate("getComputedStyle(document.querySelector('.hero-copy')).backgroundColor")), hexs("#A8B5A2"))
+       or close(rgb(pg.evaluate("getComputedStyle(document.querySelector('.hero')).backgroundColor")), hexs("#A8B5A2")), "hero text side is sage")
+    ok(close(rgb(pg.evaluate("getComputedStyle(document.querySelector('.site-footer')).backgroundColor")), hexs("#A8B5A2"))
+       and close(rgb(pg.evaluate("getComputedStyle(document.querySelector('.site-footer')).color")), hexs("#161616")), "footer sage with black lettering")
+    share = pg.evaluate("""()=>{const sage=[[168,181,162],[220,228,217],[135,151,128]];let s=0,t=0;
+      const blocks=[...document.querySelectorAll('.hero-copy,.hero-media,main>section.sec,.site-footer')];
+      for(const e of blocks){const r=e.getBoundingClientRect();const a=r.width*r.height;t+=a;let el=e,c;while(el){c=getComputedStyle(el).backgroundColor;if(!/rgba\\(0, 0, 0, 0\\)|transparent/.test(c))break;el=el.parentElement}
+        const v=c.match(/\\d+/g).map(Number);if(sage.some(x=>x.every((k,i)=>Math.abs(k-v[i])<4)))s+=a}return s/t}""")
+    ok(0.38 <= share <= 0.55, f"sage covers about 45% of background surfaces ({share:.0%})", f"{share:.0%}")
+    # typography
+    ty = pg.evaluate("""()=>{const f=e=>parseFloat(getComputedStyle(document.querySelector(e)).fontSize);
+      return {h1:f('.hero h1'),h2:[...document.querySelectorAll('main section.sec h2')].map(e=>parseFloat(getComputedStyle(e).fontSize)),body:f('#about p:not(.kicker)'),
+      bodyfam:getComputedStyle(document.body).fontFamily,hfam:getComputedStyle(document.querySelector('h1')).fontFamily}}""")
+    ok(60 <= ty["h1"] <= 68, f"desktop hero heading 60-68px ({ty['h1']:.0f})")
+    ok(all(38 <= x <= 46 for x in ty["h2"]), "section headings 38-46px", str([round(x) for x in ty["h2"]]))
+    ok(16 <= ty["body"] <= 18, f"body text 16-18px ({ty['body']:.0f})")
+    ok(ty["hfam"].startswith('"Cormorant Garamond"') and ty["bodyfam"].startswith("Montserrat"), "fonts: Cormorant Garamond + Montserrat")
+    upper = pg.evaluate("[...document.querySelectorAll('body *')].filter(e=>getComputedStyle(e).textTransform==='uppercase'&&e.textContent.trim()).length")
+    ok(upper == 0, "no forced capitalisation anywhere", str(upper))
+    heavy = pg.evaluate("[...document.querySelectorAll('h1,h2,h3,p,li,a,label,summary,figcaption')].filter(e=>parseInt(getComputedStyle(e).fontWeight)>=700).length")
+    ok(heavy == 0, "no heavy bold lettering", str(heavy))
+    small = pg.evaluate("[...document.querySelectorAll('main p:not(.tagline):not(.risk-note), main li')].filter(e=>e.offsetParent&&parseFloat(getComputedStyle(e).fontSize)<16).map(e=>e.textContent.trim().slice(0,30))")
+    ok(not small, "no body text smaller than 16px (tagline and risk notes excepted)", str(small[:4]))
+    # hero geometry
+    hg = pg.evaluate("""()=>{const h=document.querySelector('.hero').getBoundingClientRect(),c=document.querySelector('.hero-copy').getBoundingClientRect(),m=document.querySelector('.hero-media').getBoundingClientRect();return [h.width,h.height,c.width,m.width]}""")
+    ok(abs(hg[2] / hg[0] - .55) < .02 and abs(hg[3] / hg[0] - .45) < .02, f"hero split 55/45 ({hg[2]/hg[0]:.0%}/{hg[3]/hg[0]:.0%})")
+    ok(.75 <= hg[1] / 900 <= .85, f"desktop hero height 75-85% of viewport ({hg[1]/900:.0%})")
+    # numbering only in the process
+    nums = pg.evaluate("[...document.querySelectorAll('.num,.no,ol')].map(e=>e.closest('#how-it-works')?'ok':'bad')")
+    ok(nums and all(n == "ok" for n in nums), "numbering only in How It Works")
+    ok(pg.locator(".reveal").count() == 0, "no fade-in animations")
+    # images
+    imgs = pg.evaluate("[...document.querySelectorAll('main img')].map(i=>({alt:i.alt,lazy:i.loading,webp:!!(i.parentElement.tagName==='PICTURE'&&i.parentElement.querySelector('source[type=\"image/webp\"]')),hero:!!i.closest('.hero'),w:i.naturalWidth,h:i.naturalHeight,src:i.currentSrc.split('/').pop()}))")
+    ok(all(i["alt"].strip() and len(i["alt"]) > 15 for i in imgs), "descriptive alt text on every image")
+    ok(all(i["webp"] for i in imgs), "WebP source for every image")
+    ok(all(i["lazy"] == "lazy" for i in imgs if not i["hero"]) and all(i["lazy"] != "lazy" for i in imgs if i["hero"]), "lazy-loading below the hero only")
+    props = pg.evaluate("[...document.querySelectorAll('.prop img')].map(i=>[Math.round(i.getBoundingClientRect().width),Math.round(i.getBoundingClientRect().height)])")
+    ok(len(props) == 6 and len(set(map(tuple, props))) == 1, "six property photos with equal dimensions", str(props))
+    cols = pg.evaluate("getComputedStyle(document.querySelector('.prop-grid')).gridTemplateColumns.split(' ').length")
+    ok(cols == 3, "three-column property grid on desktop", str(cols))
+    regs = pg.evaluate("[...document.querySelectorAll('.region img')].map(i=>[Math.round(i.getBoundingClientRect().width),Math.round(i.getBoundingClientRect().height)])")
+    ok(len(regs) == 4 and len(set(map(tuple, regs))) == 1, "four equal international panels", str(regs))
+    ok("Mauritius" in txt and "Dubai" in txt and "New York" in txt and "London" in txt, "panels name London, New York, Dubai, Mauritius")
+    # language
+    hits = [d for d in DENY if re.search(d, txt, re.I)]
+    ok(not hits, "no estate-agency / sourcing / brokerage / intermediary / cash-buyer language, no invented claims", str(hits))
+    ok(not ext, "no third-party requests on load", str(ext[:3]))
+    ok(not errs, "no JS errors", str(errs[:2]))
     html = pg.content()
     for bad in ("None", "TODO", "lorem", "undefined"):
-        ok(not re.search(r"\b" + bad + r"\b", txt), f"no leftover '{bad}' in visible text")
-    for bad in ("{EMAIL}", "{", "[Your", "__"):
-        ok(bad not in txt, f"no leftover placeholder '{bad}' in visible text")
-    hits = [d for d in DENY if re.search(d, txt, re.I)]
-    ok(not hits, "no invented claims (timescales, guarantees, free, track record, regulation)", str(hits))
-    ok(not ext, "no third-party requests (fonts/images self-hosted)", str(ext[:3]))
-    ok(not errs, "no JS errors", str(errs[:2]))
-    ok("noindex" in html, "preview is noindex")
-    ok(pg.locator("a.wa[href^='https://wa.me/44']").count() == 1, "floating WhatsApp button links to wa.me")
-    ok(pg.locator("a[href^='tel:+44']").count() >= 1, "telephone link present")
-    ok("Registered office" in txt and "Providence Living Group Ltd" in txt, "footer company details")
-    ok(txt.lower().count("book a confidential consultation") + txt.lower().count("book a consultation") >= 4, "consultation buttons throughout")
-    ok(pg.locator(".risk-note").count() >= 2 and "Investment Risk Disclosure" in txt, "risk disclosures near JV and international + footer link")
-    ok(pg.locator(".faq details").count() >= 6, "FAQ section")
-    # anchors and links
+        ok(not re.search(r"\b" + bad + r"\b", txt), f"no leftover '{bad}'")
+    for bad in ("{", "[Your", "__"):
+        ok(bad not in txt, f"no leftover placeholder '{bad}'")
+    ok('href="#"' not in html, "no dead '#' links (social icons removed until profiles exist)")
+    ok(pg.locator("a.wa[href^='https://wa.me/44']").count() == 1 and pg.locator("a[href^='tel:+44']").count() >= 2, "WhatsApp and telephone links")
     ids = set(pg.evaluate("[...document.querySelectorAll('[id]')].map(e=>e.id)"))
     dead = [h for h in pg.evaluate("[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))")
-            if h.startswith(("#", "index.html#", "?")) and h.split("#")[-1] and h.split("#")[-1] not in ids]
+            if ("#" in h and not h.startswith("http")) and h.split("#")[-1] and h.split("#")[-1] not in ids]
     ok(not dead, "all in-page anchors resolve", str(dead[:5]))
-    for f in ("privacy-policy.html", "terms.html", "risk-disclosure.html", "img/hero-canary-wharf.jpg", "img/region-uk.jpg",
-              "img/region-us.jpg", "img/region-me.jpg", "img/region-io.jpg", "fonts/cormorant-garamond.woff2", "fonts/montserrat.woff2"):
+    # SEO + files
+    meta = pg.evaluate("[document.querySelector('meta[name=description]')?.content||'',document.querySelector('meta[property=\"og:image\"]')?.content||'',document.querySelector('link[rel=icon]')?.href||'',document.querySelector('link[rel=canonical]')?.href||'']")
+    ok(len(meta[0]) > 80 and meta[1].startswith("https://") and meta[2] and meta[3], "meta description, absolute og:image, favicon, canonical")
+    for f in ("privacy-policy.html", "terms.html", "risk-disclosure.html", "thank-you.html", "sitemap.xml", "robots.txt", "favicon.svg",
+              "apple-touch-icon.png", "img/og-image.jpg", "img/hero-canary-wharf.webp", "fonts/montserrat.woff2"):
         r = pg.request.get(BASE + "/" + f); ok(r.status == 200, f"{f} served", str(r.status))
-    # fonts really used
-    fam = pg.evaluate("[getComputedStyle(document.querySelector('h1')).fontFamily, getComputedStyle(document.body).fontFamily]")
-    ok(fam[0].startswith("\"Cormorant Garamond\"") and fam[1].startswith("Montserrat"), "brand fonts applied", str(fam))
-    loaded = pg.evaluate("document.fonts.check('16px Montserrat') && document.fonts.check('40px \"Cormorant Garamond\"')")
-    ok(loaded, "brand fonts loaded")
-    # contrast: every visible text node vs its real (composited) background
+    # contrast (composited)
     lows = pg.evaluate(r"""()=>{
       function rgba(s){const m=s.match(/rgba?\(([^)]+)\)/);if(!m)return null;const v=m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);return [v[0],v[1],v[2],v.length>3?v[3]:1]}
-      function bg(el){const stack=[];let e=el;while(e){const c=rgba(getComputedStyle(e).backgroundColor);if(c&&c[3]>0)stack.push(c);if(c&&c[3]>=1)break;e=e.parentElement}
-        let col=[255,255,255];for(let i=stack.length-1;i>=0;i--){const c=stack[i];col=[0,1,2].map(k=>c[k]*c[3]+col[k]*(1-c[3]))}return col}
+      function bg(el){const st=[];let e=el;while(e){const c=rgba(getComputedStyle(e).backgroundColor);if(c&&c[3]>0)st.push(c);if(c&&c[3]>=1)break;e=e.parentElement}
+        let col=[255,255,255];for(let i=st.length-1;i>=0;i--){const c=st[i];col=[0,1,2].map(k=>c[k]*c[3]+col[k]*(1-c[3]))}return col}
       function L(c){c=c.map(x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
       const out=[];const seen=new Set();
       document.querySelectorAll('body *').forEach(el=>{
-        if(el.closest('.hero-media,.region,.wa,.skip'))return;
-        const own=[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());if(!own)return;
-        const cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.display==='none'||el.offsetParent===null&&cs.position!=='fixed')return;
-        const fg=rgba(cs.color);const b=bg(el);const f=[0,1,2].map(k=>fg[k]*fg[3]+b[k]*(1-fg[3]));
-        const r=(Math.max(L(f),L(b))+.05)/(Math.min(L(f),L(b))+.05);const size=parseFloat(cs.fontSize);const bold=parseInt(cs.fontWeight)>=700;
-        const need=(size>=24||(size>=18.66&&bold))?3:4.5;
-        if(r<need){const k=el.tagName+'.'+el.className+' '+r.toFixed(2);if(!seen.has(k)){seen.add(k);out.push(k+' "'+el.textContent.trim().slice(0,30)+'"')}}
-      });return out}""")
-    ok(not lows, "all text meets WCAG AA contrast (composited)", "; ".join(lows[:5]))
-    # form
-    pg.locator("#contact").scroll_into_view_if_needed()
-    pg.click("#enquiry-form button[type=submit]")
-    ok(pg.locator("#form-note").is_visible() and "highlighted" in pg.inner_text("#form-note"), "empty form is refused with a message")
-    ok(pg.locator("[aria-invalid=true]").count() >= 5, "invalid fields are marked")
-    pg.fill("#f-name", "Test Person"); pg.fill("#f-email", "test@example.com"); pg.fill("#f-tel", "07000000000")
-    pg.fill("#f-country", "United Kingdom"); pg.select_option("#f-enquiry", "general"); pg.click("#enquiry-form button[type=submit]")
-    ok("preview" in pg.inner_text("#form-note").lower(), "completed form shows preview confirmation")
-    # preselect from buttons
-    pg.goto(BASE + "/index.html", wait_until="networkidle")
-    pg.click("a.btn-dark[href='?enquiry=joint-venture#contact']"); pg.wait_for_timeout(400)
-    ok(pg.input_value("#f-enquiry") == "joint-venture", "Partner With Us preselects Joint venture partnerships")
-    pg.goto(BASE + "/index.html?enquiry=selling#contact", wait_until="networkidle")
-    ok(pg.input_value("#f-enquiry") == "selling", "?enquiry=selling preselects on load")
-    # widths
+        if(el.closest('.hero-media,.wa,.skip,.hp'))return;
+        if(![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))return;
+        const cs=getComputedStyle(el);if(cs.display==='none'||!el.getClientRects().length)return;
+        const fg=rgba(cs.color),b=bg(el),f=[0,1,2].map(k=>fg[k]*fg[3]+b[k]*(1-fg[3]));
+        const r=(Math.max(L(f),L(b))+.05)/(Math.min(L(f),L(b))+.05),size=parseFloat(cs.fontSize),need=size>=24?3:4.5;
+        if(r<need){const k=el.tagName+'.'+el.className+' '+r.toFixed(2);if(!seen.has(k)){seen.add(k);out.push(k)}}});return out}""")
+    ok(not lows, "all text meets WCAG AA contrast", "; ".join(lows[:5]))
+    # padding + width
+    pad = pg.evaluate("[...document.querySelectorAll('main>section.sec')].map(s=>parseFloat(getComputedStyle(s).paddingTop))")
+    ok(all(72 <= x <= 96 for x in pad), "desktop section padding 72-96px", str(pad))
+    wmax = pg.evaluate("Math.max(...[...document.querySelectorAll('main .wrap')].map(w=>w.clientWidth-parseFloat(getComputedStyle(w).paddingLeft)-parseFloat(getComputedStyle(w).paddingRight)))")
+    ok(wmax <= 1200.5, f"max content width 1200px ({wmax:.0f})")
+
+    # ---- form
+    def active_labels():
+        return pg.evaluate("[...document.querySelectorAll('.group')].filter(g=>getComputedStyle(g).display!=='none').flatMap(g=>[...g.querySelectorAll('label')].map(l=>l.textContent.replace('(optional)','').trim()))")
+    for cat, want in FIELDS.items():
+        pg.click(f"label[for=cat-{cat}]")
+        got = active_labels()
+        miss = [w for w in want if not any(g.lower().startswith(w.lower()) for g in got)]
+        ok(not miss and len(got) == len(want), f"{cat}: exactly the specified fields visible", f"missing {miss}, got {got}")
+        dis = pg.evaluate(f"[...document.querySelectorAll('.group:not([data-cat={cat}]) input,.group:not([data-cat={cat}]) select,.group:not([data-cat={cat}]) textarea')].every(f=>f.disabled)")
+        ok(dis, f"{cat}: other categories' fields disabled (not submitted, not validated)")
+    ok(pg.locator("input[name=botcheck]").count() == 1 and not pg.locator("input[name=botcheck]").is_visible(), "hidden spam honeypot")
+    ok(pg.locator("input[name='Privacy consent'][required]").count() == 1, "privacy consent required")
+    pg.click("label[for=cat-owner]"); pg.click("#enquiry-form button[type=submit]")
+    ok(pg.locator("#form-note.err").is_visible() and pg.locator("[aria-invalid=true]").count() >= 6, "empty form refused with highlighted fields")
+    pg.fill("#o-name", "Test Person"); pg.fill("#o-tel", "07000000000"); pg.fill("#o-email", "test@example.com"); pg.fill("#o-postcode", "E14 9PF")
+    pg.select_option("#o-type", index=1); pg.select_option("#o-occ", index=1); pg.click("#enquiry-form button[type=submit]")
+    ok("consent" in pg.inner_text("#form-note").lower(), "consent enforced")
+    pg.check("input[name='Privacy consent']"); pg.wait_for_timeout(3100); pg.click("#enquiry-form button[type=submit]")
+    note = pg.inner_text("#form-note").lower()
+    ok("preview" in note and "sent" not in note.split("preview")[0], "preview mode is honest (no fake 'sent' message)", note)
+    # preselect from every button
+    for sel, cat in ((".site-header .head-cta", "owner"), (".hero .btn-dark", "owner"), (".hero .btn-line", "agent"),
+                     ("#acquisitions .btn", "owner"), ("#agents .btn", "agent"), ("#partnerships .btn", "partner")):
+        pg.goto(BASE + "/index.html", wait_until="networkidle"); pg.click(sel); pg.wait_for_timeout(300)
+        ok(pg.evaluate(f"document.getElementById('cat-{cat}').checked"), f"'{pg.locator(sel).first.inner_text().strip()}' selects {cat}")
+    pg.goto(BASE + "/index.html?enquiry=partner#contact", wait_until="networkidle")
+    ok(pg.evaluate("document.getElementById('cat-partner').checked"), "?enquiry=partner preselects on load")
+
+    # ---- responsive
     over = []
-    for w in (320, 375, 390, 414, 768, 1024, 1280, 1366, 1440, 1920):
+    for w in (320, 360, 390, 414, 600, 768, 900, 1023, 1024, 1100, 1279, 1280, 1366, 1440, 1920):
         q = b.new_context(viewport={"width": w, "height": 800}).new_page(); q.goto(BASE + "/index.html", wait_until="domcontentloaded")
         sw = q.evaluate("document.documentElement.scrollWidth"); over += [(w, sw)] if sw > w else []; q.close()
     ok(not over, "no horizontal overflow 320-1920", str(over))
-    # hero buttons above the fold on common laptops
-    below = []
-    for w, h in ((1280, 720), (1366, 768), (1440, 900), (1920, 1080)):
-        q = b.new_context(viewport={"width": w, "height": h}).new_page(); q.goto(BASE + "/index.html", wait_until="networkidle")
-        bb = [q.locator(s).bounding_box() for s in (".hero .btn-dark", ".hero .btn-line")]
-        if max(x['y'] + x['height'] for x in bb) > h: below.append((w, h))
-        q.close()
-    ok(not below, "both hero buttons visible without scrolling on laptops", str(below))
-    # JS off: everything readable, menu still works
-    nj = b.new_context(java_script_enabled=False, viewport={"width": 390, "height": 844}).new_page()
+    m = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True).new_page()
+    m.goto(BASE + "/index.html", wait_until="networkidle")
+    mh = m.evaluate("parseFloat(getComputedStyle(document.querySelector('.hero h1')).fontSize)")
+    ok(36 <= mh <= 42, f"mobile hero heading 36-42px ({mh:.0f})")
+    order = m.evaluate("document.querySelector('.hero-copy').getBoundingClientRect().top < document.querySelector('.hero-media').getBoundingClientRect().top")
+    ok(order, "mobile: hero text stacked above image")
+    mpad = m.evaluate("[...document.querySelectorAll('main>section.sec')].map(s=>parseFloat(getComputedStyle(s).paddingTop))")
+    ok(all(32 <= x <= 48 for x in mpad), "mobile section padding 32-48px", str(set(mpad)))
+    ok(m.is_visible(".menu-btn") and not m.is_visible(".nav"), "mobile: hamburger shown, menu collapsed")
+    m.focus(".menu-btn"); m.keyboard.press("Enter"); m.wait_for_timeout(200)
+    ok(m.is_visible(".nav"), "hamburger opens with the keyboard")
+    ok(m.evaluate("getComputedStyle(document.querySelector('.steps')).gridTemplateColumns.split(' ').length") == 1, "How It Works vertical on mobile")
+    t = b.new_context(viewport={"width": 1440, "height": 900}).new_page(); t.goto(BASE + "/index.html", wait_until="networkidle")
+    ok(t.evaluate("getComputedStyle(document.querySelector('.steps')).gridTemplateColumns.split(' ').length") == 4, "How It Works horizontal on desktop")
+    # JS off
+    nj = b.new_context(java_script_enabled=False, viewport={"width": 1280, "height": 800}).new_page()
     nj.goto(BASE + "/index.html", wait_until="domcontentloaded")
-    hidden = nj.evaluate("[...document.querySelectorAll('.reveal')].filter(e=>getComputedStyle(e).opacity<0.99).length")
-    ok(hidden == 0, "JS off: no content hidden by reveal", str(hidden))
-    nj.click("label.menu-btn"); ok(nj.locator(".nav").is_visible(), "JS off: mobile menu opens")
+    nj.click("label[for=cat-agent]")
+    ok(nj.locator("#a-agency").is_visible() and not nj.locator("#o-postcode").is_visible(), "JS off: category switching still works (CSS)")
     # legal pages
     for f in ("privacy-policy.html", "terms.html", "risk-disclosure.html"):
-        q = b.new_context().new_page(); q.goto(BASE + "/" + f, wait_until="domcontentloaded"); t = norm(q.inner_text("body"))
-        ok("{EMAIL}" not in t and "None" not in t and len(t) > 1500, f"{f} complete, no placeholders")
-        ok(not [d for d in DENY if re.search(d, t, re.I)], f"{f} no invented claims"); q.close()
+        q = b.new_context().new_page(); q.goto(BASE + "/" + f, wait_until="domcontentloaded"); tt = norm(q.inner_text("body"))
+        ok(BRAND in tt and TRADING in tt and "{" not in tt and "None" not in tt and len(tt) > 1500, f"{f}: new brand, trading statement, no placeholders")
+        ok(not [d for d in DENY if re.search(d, tt, re.I)], f"{f}: no banned language"); q.close()
     b.close()
 
 for x in passes: print("PASS", x)
