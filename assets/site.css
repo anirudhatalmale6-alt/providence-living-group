@@ -163,7 +163,7 @@ p{margin:0 0 1em}
 @media (min-width:1024px){.contact-grid{grid-template-columns:4fr 7fr;gap:64px}}
 .contact-grid>*,.split>*,.hero>*{min-width:0}
 .direct{margin-top:24px;border-top:1px solid var(--line)}
-.direct a{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.direct a,.direct .row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);text-decoration:none}
 .direct .l{font-size:14px;font-weight:500;letter-spacing:.04em}
 .direct .v{font-family:var(--serif);font-size:22px}
 .form{background:var(--cream);padding:24px 20px;display:grid;gap:18px}
@@ -228,3 +228,9 @@ p{margin:0 0 1em}
 .contact-aside{background:var(--sage);padding:28px 24px}
 @media (min-width:768px){.contact-aside{padding:40px 36px}}
 .sec-contact .form{border:1px solid var(--line)}
+
+/* long email addresses must wrap on phones */
+.direct .v{min-width:0;text-align:right}
+.direct a.mail{flex-direction:column;align-items:flex-start;gap:4px}
+.direct a.mail .v{font-family:var(--sans);font-size:15.5px;text-align:left;overflow-wrap:break-word}
+@media (max-width:359px){.direct a.mail .v{font-size:12px;letter-spacing:-.01em;overflow-wrap:anywhere}}

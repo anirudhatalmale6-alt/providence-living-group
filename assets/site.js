@@ -74,6 +74,7 @@
       if (f.value !== '') data[f.name] = f.value;
     });
     data.subject = 'New website enquiry: ' + labels[current()];
+    delete data.redirect; // only used by the no-JavaScript fallback
     var em = form.querySelector('.group[data-active] input[type=email]');
     if (em) data.email = em.value;
 

@@ -24,12 +24,13 @@ LEGAL_NAME = "Providence Living Group Ltd"
 TRADING = f"{BRAND} is a trading name of {LEGAL_NAME}."
 REG_OFFICE = "5 New Providence Wharf, London E14 9PF"   # supplied Sep 2026
 COMPANY_NO = None                                       # outstanding (statutory disclosure)
-EMAIL = None                                            # business email outstanding
-PHONE_DISPLAY = "07455 125635"
-PHONE_E164 = "+447455125635"
-WHATSAPP = "447455125635"                               # company phone, awaiting her confirmation
+EMAIL = "acquisitions@providencepropertyacquisitions.com"   # supplied 1 Jan 2027
+PHONE_DISPLAY = "07454 125635"
+PHONE_E164 = "+447454125635"
+WHATSAPP = "447454125635"                               # phone + WhatsApp supplied 1 Jan 2027
+CONTACT_NAME = "Nadia"
 WA_TEXT = "Hello, I would like to discuss a property with Providence Property Acquisitions."
-WEB3FORMS_KEY = None                                    # public access key from web3forms.com (delivers only to her inbox)
+WEB3FORMS_KEY = "ddf2c283-b988-4897-aac0-f2602a7799db"  # public access key (delivers only to her inbox)
 SOCIAL = {}                                             # e.g. {"LinkedIn": "https://..."}; none until supplied
 
 NAV = [("Home", "index.html#top"), ("About Us", "index.html#about"),
@@ -38,6 +39,10 @@ NAV = [("Home", "index.html#top"), ("About Us", "index.html#about"),
 esc = html.escape
 ARROW = '<svg class="arrow" viewBox="0 0 16 10" aria-hidden="true"><path d="M0 5h14M10 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>'
 WA_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.3.6 4.5 1.8 6.5L3 29l7.1-1.9c1.9 1 4 1.6 6 1.6 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.4c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.2 1.1 1.1-4.1-.3-.4c-1.1-1.7-1.7-3.7-1.7-5.7C5.1 9.8 10 5 16 5s10.9 4.9 10.9 10.9S22 26.4 16 26.4zm6-8.2c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.9 8.9 0 0 1-4.4-3.9c-.3-.6.3-.5 1-1.8.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.8 1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.7 5 2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.5s.3-1.4.2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg>'
+
+def ver(path):
+    import hashlib
+    return hashlib.sha1(open(os.path.join(ROOT, path), 'rb').read()).hexdigest()[:10]
 
 def wa_link(): return f"https://wa.me/{WHATSAPP}?text={quote(WA_TEXT)}"
 
@@ -80,7 +85,7 @@ def head(title, desc, path):
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v={ver("assets/site.css")}">
 <script type="application/ld+json">{json.dumps(org)}</script>
 </head>
 <body id="top">
@@ -104,7 +109,7 @@ def header():
 
 def footer():
     reg = f" Registered in England and Wales, company number {esc(COMPANY_NO)}." if COMPANY_NO else ""
-    email_li = f'<li><a href="mailto:{esc(EMAIL)}">{esc(EMAIL)}</a></li>' if EMAIL else ""
+    email_li = f'<li><a href="mailto:{esc(EMAIL)}">{esc(EMAIL).replace("@", "@<wbr>")}</a></li>' if EMAIL else ""
     soc = "".join(f'<li><a href="{esc(u)}" target="_blank" rel="noopener">{esc(n)}</a></li>' for n, u in SOCIAL.items() if u)
     soc_block = f'<div><h2 class="fh">Follow</h2><ul>{soc}</ul></div>' if soc else ""
     return f"""<footer class="site-footer">
@@ -136,7 +141,7 @@ def footer():
   </div>
 </footer>
 <a class="wa" href="{wa_link()}" target="_blank" rel="noopener" aria-label="Message us on WhatsApp">{WA_ICON}</a>
-<script src="assets/site.js" defer></script>
+<script src="assets/site.js?v={ver("assets/site.js")}" defer></script>
 </body>
 </html>
 """
@@ -230,7 +235,7 @@ def index():
     regs = "\n".join(f'<figure class="region">{pic(f, a, 900, 1125)}<figcaption><span class="rn">{esc(t)}</span><span class="rs">{esc(s)}</span></figcaption></figure>' for t, s, f, a in REGIONS)
     steps = "\n".join(f'<li class="step"><span class="num" aria-hidden="true">{i}</span><h3>{esc(t)}</h3><p>{esc(d)}</p></li>' for i, (t, d) in enumerate(STEPS, 1))
     faq = "\n".join(f'<details><summary>{esc(q)}</summary><div class="a"><p>{esc(a)}</p></div></details>' for q, a in FAQ)
-    email_row = f'<a href="mailto:{esc(EMAIL)}"><span class="l">Email</span><span class="v">{esc(EMAIL)}</span></a>' if EMAIL else ""
+    email_row = f'<a class="mail" href="mailto:{esc(EMAIL)}"><span class="l">Email</span><span class="v">{esc(EMAIL).replace("@", "@<wbr>")}</span></a>' if EMAIL else ""
     body = f"""<main id="main">
 
 <section class="hero" aria-label="Introduction">
@@ -338,6 +343,7 @@ def index():
       <h2>Your next chapter starts with a conversation.</h2>
       <p>Whether you are a property owner, an estate agent or a prospective partner, choose the option that suits you and tell us a little about your enquiry.</p>
       <div class="direct">
+        <div class="row"><span class="l">Your contact</span><span class="v">{CONTACT_NAME}</span></div>
         <a href="{wa_link()}" target="_blank" rel="noopener"><span class="l">WhatsApp</span><span class="v">Message us</span></a>
         <a href="tel:{PHONE_E164}"><span class="l">Telephone</span><span class="v">{esc(PHONE_DISPLAY)}</span></a>
         {email_row}
@@ -432,9 +438,8 @@ def launch_blockers():
     if not EMAIL: out.append("Business email address")
     if not WEB3FORMS_KEY: out.append("Web3Forms access key (created with the business email) — form is in preview mode")
     if not SOCIAL: out.append("Social media links (none shown until supplied)")
-    out.append("Confirm WhatsApp number (currently the company phone)")
     out.append("Professional review of investment wording, FAQ and legal pages")
-    out.append("Custom domain: update SITE, set PREVIEW=False")
+    if PREVIEW: out.append("PREVIEW=True (noindex) until company number + professional review")
     return out
 
 if __name__ == "__main__":

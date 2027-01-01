@@ -206,9 +206,32 @@ with sync_playwright() as p:
     pg.fill("#o-name", "Test Person"); pg.fill("#o-tel", "07000000000"); pg.fill("#o-email", "test@example.com"); pg.fill("#o-postcode", "E14 9PF")
     pg.select_option("#o-type", index=1); pg.select_option("#o-occ", index=1); pg.click("#enquiry-form button[type=submit]")
     ok("consent" in pg.inner_text("#form-note").lower(), "consent enforced")
-    pg.check("input[name='Privacy consent']"); pg.wait_for_timeout(3100); pg.click("#enquiry-form button[type=submit]")
-    note = pg.inner_text("#form-note").lower()
-    ok("preview" in note and "sent" not in note.split("preview")[0], "preview mode is honest (no fake 'sent' message)", note)
+    pg.check("input[name='Privacy consent']"); pg.wait_for_timeout(3100)
+    live = pg.get_attribute("#enquiry-form", "data-live") == "1"
+    if not live:
+        pg.click("#enquiry-form button[type=submit]"); note = pg.inner_text("#form-note").lower()
+        ok("preview" in note and "sent" not in note.split("preview")[0], "preview mode is honest (no fake 'sent' message)", note)
+    else:
+        import json as _json
+        sent = []
+        def fake(route, resp):
+            sent.append(_json.loads(route.request.post_data or "{}"))
+            route.fulfill(status=200 if resp else 400, content_type="application/json", body=_json.dumps({"success": resp, "message": "mock"}))
+        pg.route("https://api.web3forms.com/**", lambda r: fake(r, False))
+        pg.click("#enquiry-form button[type=submit]"); pg.wait_for_timeout(800)
+        note = pg.inner_text("#form-note").lower()
+        ok("could not be sent" in note and "has been sent" not in note, "failed delivery shows an error, never a fake success", note)
+        pg.unroute("https://api.web3forms.com/**"); pg.route("https://api.web3forms.com/**", lambda r: fake(r, True))
+        pg.click("#enquiry-form button[type=submit]"); pg.wait_for_timeout(800)
+        note = pg.inner_text("#form-note").lower()
+        ok("has been sent" in note, "confirmed delivery shows the success message", note)
+        d = sent[-1] if sent else {}
+        ok(d.get("access_key", "").count("-") == 4 and d.get("subject", "").endswith("Property owner") and d.get("email") == "test@example.com",
+           "payload: access key, category subject, reply-to email", str({k: d.get(k) for k in ("subject", "email")}))
+        ok("botcheck" not in d and "redirect" not in d and "Agency name" not in d and "Country of residence" not in d and d.get("Property postcode") == "E14 9PF",
+           "payload carries only the chosen category's fields (no honeypot, no redirect)", str(sorted(d)))
+        ok(pg.input_value("#o-name") == "", "form clears after a confirmed send")
+        pg.unroute("https://api.web3forms.com/**")
     # preselect from every button
     for sel, cat in ((".site-header .head-cta", "owner"), (".hero .btn-dark", "owner"), (".hero .btn-line", "agent"),
                      ("#acquisitions .btn", "owner"), ("#agents .btn", "agent"), ("#partnerships .btn", "partner")):
