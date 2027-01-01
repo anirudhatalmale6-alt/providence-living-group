@@ -90,7 +90,16 @@
         if (j && j.success) { form.reset(); select('owner'); show('Thank you. Your enquiry has been sent and we will be in touch.'); }
         else show('Sorry, your enquiry could not be sent. Please try again, or message us on WhatsApp.', true);
       })
-      .catch(function () { show('Sorry, your enquiry could not be sent. Please check your connection and try again, or message us on WhatsApp.', true); })
+      .catch(function () {
+        // The background request was blocked (network, privacy tools or a security check on the form service).
+        // Fall back to a normal form submission: the browser goes to the form service and returns to our thank-you page.
+        var sub = form.querySelector('[name="subject"]'); if (sub) sub.value = data.subject;
+        var rt = form.querySelector('[name="email"][type="hidden"]');
+        if (!rt) { rt = d.createElement('input'); rt.type = 'hidden'; rt.name = 'email'; form.appendChild(rt); }
+        rt.value = data.email || '';
+        show('Sending your enquiry…');
+        HTMLFormElement.prototype.submit.call(form);
+      })
       .then(function () { btn.disabled = false; });
   });
 })();

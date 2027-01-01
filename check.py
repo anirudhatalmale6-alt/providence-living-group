@@ -232,6 +232,24 @@ with sync_playwright() as p:
            "payload carries only the chosen category's fields (no honeypot, no redirect)", str(sorted(d)))
         ok(pg.input_value("#o-name") == "", "form clears after a confirmed send")
         pg.unroute("https://api.web3forms.com/**")
+        # network/CORS failure -> falls back to a normal POST navigation to the form service
+        nav = []
+        def blocked(route):
+            r = route.request
+            if r.resource_type == "document":
+                nav.append((r.method, r.post_data or ""))
+                route.fulfill(status=200, content_type="text/html", body="<html><body>received</body></html>")
+            else:
+                route.abort("failed")
+        pg.route("https://api.web3forms.com/**", blocked)
+        pg.fill("#o-name", "Test Person"); pg.fill("#o-tel", "07000000000"); pg.fill("#o-email", "test@example.com"); pg.fill("#o-postcode", "E14 9PF")
+        pg.select_option("#o-type", index=1); pg.select_option("#o-occ", index=1); pg.check("input[name='Privacy consent']")
+        pg.click("#enquiry-form button[type=submit]"); pg.wait_for_timeout(2000)
+        body = nav[-1][1] if nav else ""
+        ok(bool(nav) and nav[-1][0] == "POST" and "access_key=" in body and "redirect=" in body and "botcheck" not in body
+           and "Agency+name" not in body and "email=test%40example.com" in body and "Property+owner" in body,
+           "blocked background send falls back to a normal form POST (right fields, reply-to, thank-you redirect)", body[:160])
+        pg.unroute("https://api.web3forms.com/**")
     # preselect from every button
     for sel, cat in ((".site-header .head-cta", "owner"), (".hero .btn-dark", "owner"), (".hero .btn-line", "agent"),
                      ("#acquisitions .btn", "owner"), ("#agents .btn", "agent"), ("#partnerships .btn", "partner")):
