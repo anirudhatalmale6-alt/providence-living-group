@@ -92,21 +92,25 @@ with sync_playwright() as p:
     sage_btns = pg.evaluate("[...document.querySelectorAll('.btn-sage')].map(e=>getComputedStyle(e).color)")
     ok(sage_btns and all(close(rgb(c), hexs("#161616")) for c in sage_btns), "black lettering on every sage button", str(sage_btns))
     hdr = pg.evaluate("(()=>{const s=getComputedStyle(document.querySelector('.site-header'));return [s.position,s.backgroundColor]})()")
-    ok(hdr[0] == "sticky" and close(rgb(hdr[1]), [255, 255, 255]), "white sticky header", str(hdr))
+    ok(hdr[0] == "sticky" and close(rgb(hdr[1]), hexs("#F8F1E4")), "cream sticky header", str(hdr))
+    whites = pg.evaluate("[...document.querySelectorAll('body, body *')].filter(e=>/^rgba?\\(255, 255, 255(, 1)?\\)$/.test(getComputedStyle(e).backgroundColor)).map(e=>e.tagName+'.'+e.className).slice(0,5)")
+    ok(not whites, "no pure white (#FFFFFF) backgrounds anywhere", str(whites))
+    ok(close(rgb(pg.evaluate("getComputedStyle(document.body).backgroundColor")), hexs("#F8F1E4")), "page background is warm ivory cream")
     # palette + section backgrounds
     bgs = pg.evaluate("""()=>Object.fromEntries(['about','acquisitions','agents','international','partnerships','contact'].map(i=>[i,getComputedStyle(document.getElementById(i)).backgroundColor]))""")
-    want = {"about": "#FFFFFF", "acquisitions": "#DCE4D9", "agents": "#FFFFFF", "international": "#A8B5A2", "partnerships": "#FFFFFF"}
+    want = {"about": "#F8F1E4", "acquisitions": "#A8B5A2", "agents": "#F8F1E4", "international": "#A8B5A2", "partnerships": "#F8F1E4", "how-it-works": "#A8B5A2", "faq": "#F8F1E4", "contact": "#F8F1E4"}
+    bgs.update(pg.evaluate("""()=>Object.fromEntries(['how-it-works','faq'].map(i=>[i,getComputedStyle(document.getElementById(i)).backgroundColor]))"""))
     wrong = {k: v for k, v in want.items() if not close(rgb(bgs[k]), hexs(v))}
-    ok(not wrong, "section backgrounds as specified (about white, acquisitions light sage, agents white, international sage, JV white)", str(wrong))
+    ok(not wrong, "sections alternate cream and sage", str(wrong))
     ok(close(rgb(pg.evaluate("getComputedStyle(document.querySelector('.hero-copy')).backgroundColor")), hexs("#A8B5A2"))
        or close(rgb(pg.evaluate("getComputedStyle(document.querySelector('.hero')).backgroundColor")), hexs("#A8B5A2")), "hero text side is sage")
     ok(close(rgb(pg.evaluate("getComputedStyle(document.querySelector('.site-footer')).backgroundColor")), hexs("#A8B5A2"))
        and close(rgb(pg.evaluate("getComputedStyle(document.querySelector('.site-footer')).color")), hexs("#161616")), "footer sage with black lettering")
-    share = pg.evaluate("""()=>{const sage=[[168,181,162],[220,228,217],[135,151,128]];let s=0,t=0;
+    share = pg.evaluate("""()=>{const sage=[[168,181,162],[135,151,128]];let s=0,t=0;
       const blocks=[...document.querySelectorAll('.hero-copy,.hero-media,main>section.sec,.site-footer')];
       for(const e of blocks){const r=e.getBoundingClientRect();const a=r.width*r.height;t+=a;let el=e,c;while(el){c=getComputedStyle(el).backgroundColor;if(!/rgba\\(0, 0, 0, 0\\)|transparent/.test(c))break;el=el.parentElement}
         const v=c.match(/\\d+/g).map(Number);if(sage.some(x=>x.every((k,i)=>Math.abs(k-v[i])<4)))s+=a}return s/t}""")
-    ok(0.38 <= share <= 0.55, f"sage covers about 45% of background surfaces ({share:.0%})", f"{share:.0%}")
+    ok(0.40 <= share <= 0.65, f"balanced cream/sage backgrounds ({share:.0%} sage)", f"{share:.0%}")
     # typography
     ty = pg.evaluate("""()=>{const f=e=>parseFloat(getComputedStyle(document.querySelector(e)).fontSize);
       return {h1:f('.hero h1'),h2:[...document.querySelectorAll('main section.sec h2')].map(e=>parseFloat(getComputedStyle(e).fontSize)),body:f('#about p:not(.kicker)'),

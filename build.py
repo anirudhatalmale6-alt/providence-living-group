@@ -247,7 +247,7 @@ def index():
   <figure class="hero-media">{pic("hero-canary-wharf", "The Canary Wharf skyline at night, lit towers rising into low cloud above the Thames", 1200, 1800, lazy=False)}</figure>
 </section>
 
-<section class="sec sec-white" id="about">
+<section class="sec sec-cream" id="about">
   <div class="wrap narrow">
     <p class="kicker">About Us</p>
     <h2>Property Investment Built on Trust and Mutual Benefit</h2>
@@ -258,7 +258,7 @@ def index():
   </div>
 </section>
 
-<section class="sec sec-light" id="acquisitions">
+<section class="sec sec-sage" id="acquisitions">
   <div class="wrap">
     <p class="kicker">Property Acquisitions</p>
     <h2>Properties We Consider</h2>
@@ -269,7 +269,7 @@ def index():
   </div>
 </section>
 
-<section class="sec sec-white" id="agents">
+<section class="sec sec-cream" id="agents">
   <div class="wrap split">
     <div class="split-media">{pic("agents-plans", "Architectural floor plans with drafting pencils and a ruler on a desk", 960, 1200)}</div>
     <div class="split-copy">
@@ -299,7 +299,7 @@ def index():
   </div>
 </section>
 
-<section class="sec sec-white" id="partnerships">
+<section class="sec sec-cream" id="partnerships">
   <div class="wrap narrow">
     <p class="kicker">Joint Venture Partnerships</p>
     <h2>Stronger Through Strategic Partnerships</h2>
@@ -311,7 +311,7 @@ def index():
   </div>
 </section>
 
-<section class="sec sec-light" id="how-it-works">
+<section class="sec sec-sage" id="how-it-works">
   <div class="wrap">
     <p class="kicker">How It Works</p>
     <h2>A clear, considered process</h2>
@@ -321,7 +321,7 @@ def index():
   </div>
 </section>
 
-<section class="sec sec-white" id="faq">
+<section class="sec sec-cream" id="faq">
   <div class="wrap narrow">
     <p class="kicker">Questions</p>
     <h2>Frequently Asked Questions</h2>
