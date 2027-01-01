@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Providence Property Investments website (static, GitHub Pages preview).
+"""Providence Property Acquisitions website (static; preview on GitHub Pages, live on providencepropertyacquisitions.com).
 
 Source of truth: Shaazia's revision brief of 1 Jan 2027 + rebrand message of the same day.
 Rules:
@@ -15,9 +15,10 @@ from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PREVIEW = True
-SITE = "https://anirudhatalmale6-alt.github.io/providence-living-group"   # change when the domain is connected
+SITE = "https://providencepropertyacquisitions.com"
 
-BRAND = "Providence Property Investments"
+BRAND = "Providence Property Acquisitions"
+POSITIONING = "London Based. Globally Focused."
 TAGLINE = "Strategic Acquisitions. Mutual Solutions. Global Partnerships."
 LEGAL_NAME = "Providence Living Group Ltd"
 TRADING = f"{BRAND} is a trading name of {LEGAL_NAME}."
@@ -27,7 +28,7 @@ EMAIL = None                                            # business email outstan
 PHONE_DISPLAY = "07455 125635"
 PHONE_E164 = "+447455125635"
 WHATSAPP = "447455125635"                               # company phone, awaiting her confirmation
-WA_TEXT = "Hello, I would like to discuss a property with Providence Property Investments."
+WA_TEXT = "Hello, I would like to discuss a property with Providence Property Acquisitions."
 WEB3FORMS_KEY = None                                    # public access key from web3forms.com (delivers only to her inbox)
 SOCIAL = {}                                             # e.g. {"LinkedIn": "https://..."}; none until supplied
 
@@ -47,7 +48,7 @@ def pic(name, alt, w, h, lazy=True, extra=""):
 
 def logo(cls=""):
     return (f'<a class="brand {cls}" href="index.html#top" aria-label="{BRAND}, home">'
-            f'<span class="n">Providence</span><span class="s">Property Investments</span></a>')
+            f'<img src="img/logo/ppa-horizontal.png" alt="{BRAND}" width="434" height="100"></a>')
 
 def head(title, desc, path):
     robots = '<meta name="robots" content="noindex, nofollow">' if PREVIEW else '<meta name="robots" content="index, follow">'
@@ -74,7 +75,8 @@ def head(title, desc, path):
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#A8B5A2">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="img/logo/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="img/logo/favicon-64.png" sizes="64x64" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
@@ -109,7 +111,7 @@ def footer():
   <div class="wrap">
     <div class="foot-top">
       <div class="foot-brand">
-        {logo()}
+        <a class="brand-stacked" href="index.html#top" aria-label="{BRAND}, home"><img src="img/logo/ppa-stacked.png" alt="{BRAND}" width="220" height="175" loading="lazy"></a>
         <p class="tagline">{esc(TAGLINE)}</p>
       </div>
       <div><h2 class="fh">Explore</h2><ul>
@@ -157,7 +159,7 @@ STEPS = [("Initial Conversation", "Understand your circumstances."),
          ("Agreement", "Progress the transaction subject to due diligence and agreement.")]
 FAQ = [  # my drafts, for her review
     ("Are you an estate agent?",
-     "No. Providence Property Investments is an independent property investment and acquisitions company. We acquire properties directly and work with landlords, property owners and estate agents to create mutually beneficial solutions."),
+     "No. Providence Property Acquisitions is an independent property investment and acquisitions company. We acquire properties directly and work with landlords, property owners and estate agents to create mutually beneficial solutions."),
     ("What types of property do you consider?",
      "We consider residential and buy-to-let properties, vacant and tenanted properties, properties requiring refurbishment, property portfolios and properties that have experienced prolonged marketing periods."),
     ("Do you work with estate agents?",
@@ -233,10 +235,10 @@ def index():
 
 <section class="hero" aria-label="Introduction">
   <div class="hero-copy">
-    <p class="hero-brand">{BRAND}</p>
-    <p class="tagline">{esc(TAGLINE)}</p>
+    <p class="positioning">{POSITIONING}</p>
     <h1><span>We Buy Properties.</span> <span>We Create Solutions.</span></h1>
     <p class="lede">We are an independent property investment and acquisitions company working directly with landlords, property owners and estate agents to create mutually beneficial property transactions.</p>
+    <p class="tagline">{esc(TAGLINE)}</p>
     <div class="btn-row">
       <a class="btn btn-dark" href="?enquiry=owner#contact">Discuss Your Property {ARROW}</a>
       <a class="btn btn-line" href="?enquiry=agent#contact">Work With Us</a>

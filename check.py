@@ -10,9 +10,10 @@ def ok(cond, name, detail=""):
     (passes if cond else fails).append(name + (f" -> {detail}" if detail and not cond else ""))
 def norm(t): return re.sub(r"\s+", " ", t.replace("’", "'").replace("‘", "'")).strip()
 
-BRAND = "Providence Property Investments"
+BRAND = "Providence Property Acquisitions"
+POSITIONING = "London Based. Globally Focused."
 TAGLINE = "Strategic Acquisitions. Mutual Solutions. Global Partnerships."
-TRADING = "Providence Property Investments is a trading name of Providence Living Group Ltd."
+TRADING = "Providence Property Acquisitions is a trading name of Providence Living Group Ltd."
 BRIEF = [
  "We Buy Properties.", "We Create Solutions.",
  "We are an independent property investment and acquisitions company working directly with landlords, property owners and estate agents to create mutually beneficial property transactions.",
@@ -38,7 +39,7 @@ BRIEF = [
  "Discuss a Partnership",
  "Initial Conversation", "Understand your circumstances.", "Property Assessment", "Review the property and its commercial suitability.",
  "Proposed Solution", "Discuss a mutually beneficial approach.", "Agreement", "Progress the transaction subject to due diligence and agreement.",
- TAGLINE, TRADING,
+ TAGLINE, TRADING, POSITIONING,
 ]
 NAV = ["Home", "About Us", "Property Acquisitions", "Estate Agent Partnerships", "International Investments", "Contact"]
 FIELDS = {
@@ -71,7 +72,12 @@ with sync_playwright() as p:
     ok(BRAND in pg.title(), "page title uses the new brand", pg.title())
     # tagline directly beneath the brand name in the hero, above the headline
     order = pg.evaluate("""()=>{const h=document.querySelector('.hero-copy');const k=[...h.children].map(e=>e.className||e.tagName);return k}""")
-    ok(order[:3] == ["hero-brand", "tagline", "H1"], "hero order: brand name, tagline, headline", str(order[:3]))
+    ok(order[:4] == ["positioning", "H1", "lede", "tagline"], "hero order: positioning, headline, intro text, tagline", str(order[:4]))
+    pos = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.hero .positioning')).fontSize)")
+    ok(pos >= 24 and POSITIONING in pg.inner_text(".hero .positioning"), f"positioning line prominent above headline ({pos:.0f}px)")
+    pg.locator(".site-footer .brand-stacked img").scroll_into_view_if_needed(); pg.wait_for_timeout(600)
+    lg = pg.evaluate("[...document.querySelectorAll('.site-header .brand img, .site-footer .brand-stacked img')].map(i=>[i.alt,i.naturalWidth>0,i.closest('header')?'h':'f'])")
+    ok(len(lg) == 2 and all(a == BRAND and ok_ for a, ok_, _ in lg) and {x[2] for x in lg} == {"h", "f"}, "PPA logo image in header and footer (loaded, alt text)", str(lg))
     tg = pg.evaluate("(()=>{const s=getComputedStyle(document.querySelector('.hero .tagline'));return [s.fontFamily,parseFloat(s.fontSize),parseFloat(s.letterSpacing),s.color,s.textTransform]})()")
     ok(tg[0].startswith("Montserrat") and tg[1] <= 15 and tg[2] > 0 and close(rgb(tg[3]), hexs("#161616")) and tg[4] == "none",
        "hero tagline: small Montserrat, letter-spaced, black, not capitalised", str(tg))
@@ -153,9 +159,10 @@ with sync_playwright() as p:
     ok(not dead, "all in-page anchors resolve", str(dead[:5]))
     # SEO + files
     meta = pg.evaluate("[document.querySelector('meta[name=description]')?.content||'',document.querySelector('meta[property=\"og:image\"]')?.content||'',document.querySelector('link[rel=icon]')?.href||'',document.querySelector('link[rel=canonical]')?.href||'']")
+    ok("providencepropertyacquisitions.com" in meta[3], "canonical points at the .com domain", meta[3])
     ok(len(meta[0]) > 80 and meta[1].startswith("https://") and meta[2] and meta[3], "meta description, absolute og:image, favicon, canonical")
-    for f in ("privacy-policy.html", "terms.html", "risk-disclosure.html", "thank-you.html", "sitemap.xml", "robots.txt", "favicon.svg",
-              "apple-touch-icon.png", "img/og-image.jpg", "img/hero-canary-wharf.webp", "fonts/montserrat.woff2"):
+    for f in ("privacy-policy.html", "terms.html", "risk-disclosure.html", "thank-you.html", "sitemap.xml", "robots.txt",
+              "apple-touch-icon.png", "img/logo/favicon-32.png", "img/logo/ppa-horizontal.png", "img/logo/ppa-stacked.png", "img/og-image.jpg", "img/hero-canary-wharf.webp", "fonts/montserrat.woff2"):
         r = pg.request.get(BASE + "/" + f); ok(r.status == 200, f"{f} served", str(r.status))
     # contrast (composited)
     lows = pg.evaluate(r"""()=>{
