@@ -74,14 +74,14 @@ with sync_playwright() as p:
     order = pg.evaluate("""()=>{const h=document.querySelector('.hero-copy');const k=[...h.children].map(e=>e.className||e.tagName);return k}""")
     ok(order[:4] == ["positioning", "H1", "lede", "tagline"], "hero order: positioning, headline, intro text, tagline", str(order[:4]))
     pos = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.hero .positioning')).fontSize)")
-    ok(pos >= 24 and POSITIONING in pg.inner_text(".hero .positioning"), f"positioning line prominent above headline ({pos:.0f}px)")
+    ok(pos >= 24 and POSITIONING in norm(pg.inner_text(".hero .positioning")), f"positioning line prominent above headline ({pos:.0f}px)")
     pg.locator(".site-footer .brand-stacked img").scroll_into_view_if_needed(); pg.wait_for_timeout(600)
     lg = pg.evaluate("[...document.querySelectorAll('.site-header .brand img, .site-footer .brand-stacked img')].map(i=>[i.alt,i.naturalWidth>0,i.closest('header')?'h':'f'])")
     ok(len(lg) == 2 and all(a == BRAND and ok_ for a, ok_, _ in lg) and {x[2] for x in lg} == {"h", "f"}, "PPA logo image in header and footer (loaded, alt text)", str(lg))
     tg = pg.evaluate("(()=>{const s=getComputedStyle(document.querySelector('.hero .tagline'));return [s.fontFamily,parseFloat(s.fontSize),parseFloat(s.letterSpacing),s.color,s.textTransform]})()")
     ok(tg[0].startswith("Montserrat") and tg[1] <= 15 and tg[2] > 0 and close(rgb(tg[3]), hexs("#161616")) and tg[4] == "none",
        "hero tagline: small Montserrat, letter-spaced, black, not capitalised", str(tg))
-    ok(pg.locator(".site-footer .tagline").count() == 1 and TAGLINE in pg.inner_text(".site-footer"), "tagline beneath the footer logo")
+    ok(pg.locator(".site-footer .tagline").count() == 1 and TAGLINE in norm(pg.inner_text(".site-footer")), "tagline beneath the footer logo")
     ok(TRADING in pg.inner_text(".site-footer"), "trading-name statement in the footer")
     navt = [norm(a.inner_text()) for a in pg.query_selector_all(".site-header .nav a")]
     ok(navt == NAV, "navigation labels and order", str(navt))
@@ -278,6 +278,16 @@ with sync_playwright() as p:
     ok(m.evaluate("getComputedStyle(document.querySelector('.steps')).gridTemplateColumns.split(' ').length") == 1, "How It Works vertical on mobile")
     t = b.new_context(viewport={"width": 1440, "height": 900}).new_page(); t.goto(BASE + "/index.html", wait_until="networkidle")
     ok(t.evaluate("getComputedStyle(document.querySelector('.steps')).gridTemplateColumns.split(' ').length") == 4, "How It Works horizontal on desktop")
+    # phrase-per-line alignment (client request 1 Jan: "London based / Globally focused")
+    for w in (390, 1440):
+        q = b.new_context(viewport={"width": w, "height": 900}).new_page(); q.goto(BASE + "/index.html", wait_until="networkidle")
+        res = q.evaluate("""()=>['.hero .positioning','.hero .tagline','.foot-brand .tagline','#international h2'].map(sel=>{
+            const el=document.querySelector(sel); const ls=[...el.querySelectorAll('.ln')];
+            const r=ls.map(l=>{const rr=l.getClientRects();return {n:rr.length,top:Math.round(rr[0].top),left:Math.round(rr[0].left)}});
+            return [sel, ls.length, r.every(x=>x.n===1), new Set(r.map(x=>x.top)).size===ls.length, new Set(r.map(x=>x.left)).size===1]})""")
+        bad = [r for r in res if not (r[1] >= 2 and r[2] and r[3] and r[4])]
+        ok(not bad, f"{w}px: each phrase on its own single line, left edges aligned", str(bad))
+        q.close()
     # JS off
     nj = b.new_context(java_script_enabled=False, viewport={"width": 1280, "height": 800}).new_page()
     nj.goto(BASE + "/index.html", wait_until="domcontentloaded")

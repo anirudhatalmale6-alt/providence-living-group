@@ -234,3 +234,18 @@ p{margin:0 0 1em}
 .direct a.mail{flex-direction:column;align-items:flex-start;gap:4px}
 .direct a.mail .v{font-family:var(--sans);font-size:15.5px;text-align:left;overflow-wrap:break-word}
 @media (max-width:359px){.direct a.mail .v{font-size:12px;letter-spacing:-.01em;overflow-wrap:anywhere}}
+
+/* phrase-by-phrase alignment: each short statement on its own line, all left-aligned */
+.ln{display:block}
+.positioning{align-items:flex-start}
+.positioning::before{margin-top:.62em;flex:none}
+.hero .tagline,.foot-brand .tagline{line-height:1.9}
+.wide{max-width:none}
+/* no stray single words on the last line of headings and paragraphs */
+h1,h2,h3,.faq summary,.prop figcaption{text-wrap:balance}
+p,li{text-wrap:pretty}
+/* positioning aligns flush with the headline */
+.positioning{display:block;line-height:1.28}
+.positioning::before{display:none}
+.region .rn{font-size:clamp(17px,4.8vw,22px)}
+@media (min-width:1024px){.region .rn{font-size:22px}}

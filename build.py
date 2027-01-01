@@ -10,7 +10,7 @@ Rules:
 - Company number, business email, social links and the form key are NOT invented. Until supplied,
   the page leaves them out and launch_blockers() lists them.
 """
-import html, json, os
+import html, json, os, re
 from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -39,6 +39,11 @@ NAV = [("Home", "index.html#top"), ("About Us", "index.html#about"),
 esc = html.escape
 ARROW = '<svg class="arrow" viewBox="0 0 16 10" aria-hidden="true"><path d="M0 5h14M10 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>'
 WA_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.3.6 4.5 1.8 6.5L3 29l7.1-1.9c1.9 1 4 1.6 6 1.6 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.4c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.2 1.1 1.1-4.1-.3-.4c-1.1-1.7-1.7-3.7-1.7-5.7C5.1 9.8 10 5 16 5s10.9 4.9 10.9 10.9S22 26.4 16 26.4zm6-8.2c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.9 8.9 0 0 1-4.4-3.9c-.3-.6.3-.5 1-1.8.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.8 1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.7 5 2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.5s.3-1.4.2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg>'
+
+def lines(text):
+    """One phrase per line: 'A. B.' -> <span class="ln">A.</span> <span class="ln">B.</span>"""
+    parts = re.findall(r"[^.]+\.", text)
+    return " ".join(f'<span class="ln">{esc(p.strip())}</span>' for p in parts)
 
 def ver(path):
     import hashlib
@@ -117,7 +122,7 @@ def footer():
     <div class="foot-top">
       <div class="foot-brand">
         <a class="brand-stacked" href="index.html#top" aria-label="{BRAND}, home"><img src="img/logo/ppa-stacked.png" alt="{BRAND}" width="220" height="175" loading="lazy"></a>
-        <p class="tagline">{esc(TAGLINE)}</p>
+        <p class="tagline">{lines(TAGLINE)}</p>
       </div>
       <div><h2 class="fh">Explore</h2><ul>
         <li><a href="index.html#about">About Us</a></li><li><a href="index.html#acquisitions">Property Acquisitions</a></li>
@@ -240,10 +245,10 @@ def index():
 
 <section class="hero" aria-label="Introduction">
   <div class="hero-copy">
-    <p class="positioning">{POSITIONING}</p>
+    <p class="positioning"><span class="lns">{lines(POSITIONING)}</span></p>
     <h1><span>We Buy Properties.</span> <span>We Create Solutions.</span></h1>
     <p class="lede">We are an independent property investment and acquisitions company working directly with landlords, property owners and estate agents to create mutually beneficial property transactions.</p>
-    <p class="tagline">{esc(TAGLINE)}</p>
+    <p class="tagline">{lines(TAGLINE)}</p>
     <div class="btn-row">
       <a class="btn btn-dark" href="?enquiry=owner#contact">Discuss Your Property {ARROW}</a>
       <a class="btn btn-line" href="?enquiry=agent#contact">Work With Us</a>
@@ -294,7 +299,7 @@ def index():
 <section class="sec sec-sage" id="international">
   <div class="wrap">
     <p class="kicker">International Property Investments</p>
-    <h2 class="wide">Global Vision. Strategic Partnerships. Shared Ambitions.</h2>
+    <h2 class="wide">{lines("Global Vision. Strategic Partnerships. Shared Ambitions.")}</h2>
     <p class="lede">Our investment strategy extends beyond the UK, with a focus on property acquisition and development opportunities across international markets.</p>
     <div class="regions">
 {regs}
